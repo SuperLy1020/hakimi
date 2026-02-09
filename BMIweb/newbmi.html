@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🧬 BMI 健康计算器 | 专业版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        :root {
+            --bg-color: #f0f4f8;
+            --card-bg: #ffffff;
+            --text-primary: #2d3748;
+            --text-secondary: #718096;
+            --accent-blue: #4299e1;
+            --accent-green: #38a169;
+            --accent-yellow: #d69e2e;
+            --accent-red: #e53e3e;
+            --shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+        }
+        [data-theme="dark"] {
+            --bg-color: #1a202c;
+            --card-bg: #2d3748;
+            --text-primary: #f7fafc;
+            --text-secondary: #cbd5e0;
+            --shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            transition: background 0.3s ease;
+        }
+        .header{
+            text-align: center;
+            margin: 20px 0 30px;
+        }
+        .header h1{
+            font-size: 2.2rem;
+            margin-bottom: 8px;
+            background: linear-gradient(90deg, #4299e1, #38a169);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .header p {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+        .theme-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: none;
+            border: 2px solid var(--accent-blue);
+            color: var(--accent-blue);
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+        .theme-toggle:hover {
+            background: var(--accent-blue);
+            color: white;
+        }
+        .bmi-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 35px;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: var(--shadow);
+            transition: transform 0.3s ease;
+        }
+        .bmi-card:hover {
+            transform: translateY(-5px);
+        }
+        .input-group {
+            margin-bottom: 25px;
+        }
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+        .input-container {
+            position: relative;
+        }
+        .input-container input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            background: var(--bg-color);
+            color: var(--text-primary);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+        .input-container input:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.1);
+        }
+        .unit {
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        .calculate-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(90deg, #4299e1, #38a169);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+        }
+        .calculate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(66, 153, 225, 0.3);
+        }
+        .calculate-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .result-section {
+            margin-top: 30px;
+            padding-top: 25px;
+            border-top: 1px solid #e2e8f0;
+            display: none;
+        }
+        .result-title {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            color: var(--text-secondary);
+        }
+        .bmi-result {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        .status-tag {
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+        .suggestion {
+            color: var(--text-secondary);
+            line-height: 1.6;
+            font-size: 0.95rem;
+            margin-bottom: 20px;
+        }
+        /* 新增调整方案按钮样式 */
+        .plan-btn {
+            padding: 10px 20px;
+            background: var(--accent-yellow);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .plan-btn:hover {
+            background: #b7791f;
+            transform: translateY(-2px);
+        }
+        /* 弹窗样式 */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+        }
+        .modal-content {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 30px;
+            width: 90%;
+            max-width: 450px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow);
+        }
+        .modal-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: var(--accent-blue);
+            text-align: center;
+        }
+        .plan-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 10px;
+        }
+        .plan-tab {
+            flex: 1;
+            padding: 8px 0;
+            text-align: center;
+            border: none;
+            background: none;
+            color: var(--text-secondary);
+            font-weight: 600;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+        .plan-tab.active {
+            color: var(--accent-blue);
+            border-bottom-color: var(--accent-blue);
+        }
+        .plan-content {
+            display: none;
+        }
+        .plan-content.active {
+            display: block;
+        }
+        .plan-content ul {
+            padding-left: 20px;
+            line-height: 1.8;
+            color: var(--text-primary);
+        }
+        .plan-content li {
+            margin-bottom: 10px;
+        }
+        .close-btn {
+            margin-top: 20px;
+            width: 100%;
+            padding: 10px;
+            background: var(--accent-blue);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+        .close-btn:hover {
+            background: #3182ce;
+        }
+        .status-underweight { background: #bee3f8; color: #2c5282; }
+        .status-normal { background: #c6f6d5; color: #22543d; }
+        .status-overweight { background: #fefcbf; color: #744210; }
+        .status-obese { background: #fed7d7; color: #742a2a; }
+        .footer {
+            margin-top: 40px;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            max-width: 500px;
+        }
+        @media (max-width: 480px) {
+            .bmi-card {
+                padding: 25px 20px;
+            }
+            .header h1 {
+                font-size: 1.8rem;
+            }
+            .theme-toggle {
+                top: 10px;
+                right: 10px;
+                padding: 6px 12px;
+                font-size: 0.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<!-- 主题切换按钮 -->
+<button class="theme-toggle" id="themeToggle">🌙 深色模式</button>
+
+<!-- 头部 -->
+<div class="header">
+    <h1>🧬 BMI 健康计算器</h1>
+    <p>专业计算身体质量指数，定制个性化健康建议</p>
+</div>
+
+<!-- 主卡片 -->
+<div class="bmi-card">
+    <!-- 输入区域 -->
+    <div class="input-group">
+        <label for="height">身高</label>
+        <div class="input-container">
+            <input type="number" id="height" placeholder="请输入身高" step="0.1">
+            <span class="unit">cm</span>
+        </div>
+    </div>
+
+    <div class="input-group">
+        <label for="weight">体重</label>
+        <div class="input-container">
+            <input type="number" id="weight" placeholder="请输入体重" step="0.1">
+            <span class="unit">kg</span>
+        </div>
+    </div>
+
+    <button class="calculate-btn" id="calculateBtn">📊 计算 BMI</button>
+
+    <!-- 结果区域 -->
+    <div class="result-section" id="resultSection">
+        <h3 class="result-title">📈 计算结果</h3>
+        <div class="bmi-result" id="bmiValue">--</div>
+        <div class="status-tag" id="statusTag">--</div>
+        <p class="suggestion" id="suggestion">--</p>
+        <!-- 新增调整方案按钮 -->
+        <button class="plan-btn" id="planBtn">📋 查看个性化调整方案</button>
+    </div>
+</div>
+
+<!-- 调整方案弹窗 -->
+<div class="modal" id="planModal">
+    <div class="modal-content">
+        <h2 class="modal-title" id="modalTitle">个性化健康调整方案</h2>
+        <!-- 方案标签页 -->
+        <div class="plan-tabs">
+            <button class="plan-tab active" data-tab="sport">🏃 运动</button>
+            <button class="plan-tab" data-tab="diet">🍽️ 饮食</button>
+            <button class="plan-tab" data-tab="rest">😴 作息</button>
+        </div>
+        <!-- 运动方案 -->
+        <div class="plan-content active" id="sportContent">
+            <ul id="sportPlan">
+                <!-- 动态填充运动方案 -->
+            </ul>
+        </div>
+        <!-- 饮食方案 -->
+        <div class="plan-content" id="dietContent">
+            <ul id="dietPlan">
+                <!-- 动态填充饮食方案 -->
+            </ul>
+        </div>
+        <!-- 作息方案 -->
+        <div class="plan-content" id="restContent">
+            <ul id="restPlan">
+                <!-- 动态填充作息方案 -->
+            </ul>
+        </div>
+        <button class="close-btn" id="closeModal">关闭</button>
+    </div>
+</div>
+
+<!-- 底部说明 -->
+<div class="footer">
+    <p>📌 说明：BMI 适用于18-64岁普通成人，运动员、孕妇、老年人需结合体脂/腰围综合评估</p>
+    <p>© 2026 BMI 健康计算器 | 基于中国成人健康标准</p>
+</div>
+
+<script>
+    // 1. 主题切换
+    const themeToggle = document.getElementById('themeToggle');
+    const isDark = localStorage.getItem('theme') === 'dark';
+    if (isDark) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        themeToggle.textContent = '☀️ 浅色模式';
+    }
+    themeToggle.addEventListener('click', () => {
+        const currentTheme = document.documentElement.getAttribute('data-theme');
+        if (currentTheme === 'dark') {
+            document.documentElement.removeAttribute('data-theme');
+            localStorage.setItem('theme', 'light');
+            themeToggle.textContent = '🌙 深色模式';
+        } else {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            localStorage.setItem('theme', 'dark');
+            themeToggle.textContent = '☀️ 浅色模式';
+        }
+    });
+
+    // 2. 全局变量存储当前BMI状态
+    let currentBMIStatus = '';
+
+    // 3. BMI 计算逻辑
+    const calculateBtn = document.getElementById('calculateBtn');
+    const heightInput = document.getElementById('height');
+    const weightInput = document.getElementById('weight');
+    const resultSection = document.getElementById('resultSection');
+    const bmiValue = document.getElementById('bmiValue');
+    const statusTag = document.getElementById('statusTag');
+    const suggestion = document.getElementById('suggestion');
+    const planBtn = document.getElementById('planBtn');
+    const planModal = document.getElementById('planModal');
+    const closeModal = document.getElementById('closeModal');
+
+    // 输入校验
+    function validateInput(height, weight) {
+        if (!height || !weight) return '请输入身高和体重！';
+        if (height <= 0 || height > 250) return '❌ 身高需在0-250cm之间';
+        if (weight <= 0 || weight > 300) return '❌ 体重需在0-300kg之间';
+        return null;
+    }
+
+    // 获取健康状态和建议（修复变量名错误）
+    function getBMIData(bmi) {
+        if (bmi < 18.5) {
+            currentBMIStatus = 'underweight';
+            return {
+                status: '偏瘦',
+                className: 'status-underweight',
+                suggestion: '💡 建议：增加优质蛋白（肉蛋奶）摄入，规律三餐，适度力量训练增重，避免过度节食。'
+            };
+        } else if (bmi >= 18.5 && bmi <= 23.9) {
+            currentBMIStatus = 'normal';
+            return {
+                status: '正常',
+                className: 'status-normal',
+                suggestion: '💪 建议：保持当前饮食与运动习惯，每周150分钟有氧运动，定期体检，维持健康状态。'
+            };
+        } else if (bmi >= 24.0 && bmi <= 27.9) {
+            currentBMIStatus = 'overweight';
+            return {
+                status: '超重',
+                className: 'status-overweight',
+                suggestion: '⚠️ 建议：控制高油高糖饮食，减少精制碳水，每周150分钟中等强度运动，逐步减重5%-10%。'
+            };
+        } else {
+            currentBMIStatus = 'obese';
+            return {
+                status: '肥胖',
+                className: 'status-obese',
+                suggestion: '🚨 建议：调整饮食结构，增加有氧运动+力量训练，控制总热量摄入，必要时咨询营养师/医生，避免糖尿病、高血压等并发症。'
+            };
+        }
+    }
+
+    // 4. 生成个性化调整方案
+    function generatePlan() {
+        const sportPlan = document.getElementById('sportPlan');
+        const dietPlan = document.getElementById('dietPlan');
+        const restPlan = document.getElementById('restPlan');
+        const modalTitle = document.getElementById('modalTitle');
+
+        // 根据BMI状态设置标题
+        modalTitle.textContent = `${currentBMIStatus === 'underweight' ? '偏瘦' :
+            currentBMIStatus === 'normal' ? '正常' :
+                currentBMIStatus === 'overweight' ? '超重' : '肥胖'}专属健康调整方案`;
+
+        // 运动方案
+        let sportHtml = '';
+        // 饮食方案
+        let dietHtml = '';
+        // 作息方案
+        let restHtml = '';
+
+        // 按不同BMI状态生成方案
+        switch (currentBMIStatus) {
+            case 'underweight': // 偏瘦
+                sportHtml = `
+                    <li>每周3-4次力量训练，每次40-60分钟（哑铃、俯卧撑、深蹲等），增加肌肉量</li>
+                    <li>减少长时间有氧运动（如长跑），避免消耗过多热量</li>
+                    <li>运动后30分钟内补充蛋白+碳水（如鸡蛋+面包），促进肌肉修复</li>
+                    <li>日常增加散步、瑜伽等轻度运动，提升食欲</li>
+                `;
+                dietHtml = `
+                    <li>每日增加优质蛋白摄入（鸡蛋、牛奶、瘦肉、鱼虾，每公斤体重1.2-1.5g蛋白）</li>
+                    <li>三餐规律，加餐选择坚果、酸奶、水果，避免空腹时间过长</li>
+                    <li>增加复合碳水（糙米、燕麦、红薯），保证热量摄入充足</li>
+                    <li>烹饪方式以蒸、煮、炖、炒为主，避免油炸（减少营养流失）</li>
+                `;
+                restHtml = `
+                    <li>保证每天7-8小时睡眠，23点前入睡，避免熬夜（影响食欲激素）</li>
+                    <li>午睡20-30分钟，缓解疲劳，提升代谢效率</li>
+                    <li>减少久坐，每1小时起身活动5分钟，促进消化</li>
+                    <li>保持心情愉悦，避免压力过大导致食欲下降</li>
+                `;
+                break;
+            case 'normal': // 正常
+                sportHtml = `
+                    <li>每周150分钟中等强度有氧运动（快走、慢跑、游泳、骑行），分3-5次完成</li>
+                    <li>每周2次力量训练（核心、四肢），维持肌肉量</li>
+                    <li>每天保持8000-10000步，避免久坐不动</li>
+                    <li>运动后及时补水，补充少量电解质（如淡盐水）</li>
+                `;
+                dietHtml = `
+                    <li>保持饮食均衡，主食、蛋白、蔬菜比例约1:1:2</li>
+                    <li>每天摄入500g以上蔬菜，200-350g水果，保证膳食纤维</li>
+                    <li>减少高油高糖加工食品，每周摄入不超过2次</li>
+                    <li>三餐定时定量，七八分饱即可，避免暴饮暴食</li>
+                `;
+                restHtml = `
+                    <li>固定作息，每天23点前入睡，7-8小时睡眠</li>
+                    <li>睡前1小时远离电子设备，避免蓝光影响睡眠质量</li>
+                    <li>每周安排1天放松时间，避免过度劳累</li>
+                    <li>保持规律排便，每天晨起喝一杯温水</li>
+                `;
+                break;
+            case 'overweight': // 超重
+                sportHtml = `
+                    <li>每周5次有氧运动（快走、慢跑、椭圆机），每次30-45分钟，心率控制在120-140次/分钟</li>
+                    <li>每周2次力量训练（哑铃、平板支撑），提升基础代谢</li>
+                    <li>饭后30分钟散步，避免久坐</li>
+                    <li>运动循序渐进，避免突然高强度运动导致受伤</li>
+                `;
+                dietHtml = `
+                    <li>控制总热量摄入，每天减少300-500大卡（避免节食）</li>
+                    <li>主食替换为粗粮（糙米、藜麦、玉米），减少精制碳水</li>
+                    <li>增加优质蛋白（鸡胸肉、鱼虾、豆腐），提升饱腹感</li>
+                    <li>戒掉含糖饮料、油炸食品、零食，用无糖茶/黑咖啡替代</li>
+                `;
+                restHtml = `
+                    <li>每天22:30前入睡，保证7小时以上睡眠（睡眠不足易导致肥胖）</li>
+                    <li>睡前2小时不进食，避免宵夜</li>
+                    <li>规律作息，避免昼夜颠倒（影响代谢）</li>
+                    <li>每天固定时间排便，促进肠道健康</li>
+                `;
+                break;
+            case 'obese': // 肥胖
+                sportHtml = `
+                    <li>初期以低强度有氧运动为主（快走、游泳、太极），每次20-30分钟，每周5次</li>
+                    <li>适应后逐步增加运动时长和强度，避免关节损伤</li>
+                    <li>每周2次低强度力量训练（靠墙静蹲、弹力带训练），提升肌肉量</li>
+                    <li>每天累计活动1小时以上（碎片化运动也可）</li>
+                `;
+                dietHtml = `
+                    <li>在医生/营养师指导下控制总热量，每天减少500-700大卡</li>
+                    <li>严格控制精制糖、反式脂肪、高油高盐食物摄入</li>
+                    <li>少食多餐，避免血糖大幅波动导致饥饿</li>
+                    <li>每天摄入2000ml以上温水，提升代谢</li>
+                `;
+                restHtml = `
+                    <li>22点前入睡，保证7-8小时睡眠，避免熬夜（熬夜会升高饥饿激素）</li>
+                    <li>建立固定作息表，包括起床、吃饭、运动、睡觉时间</li>
+                    <li>睡前1小时做放松训练（冥想、深呼吸），缓解压力性进食</li>
+                    <li>避免久坐超过1小时，每小时起身活动5分钟</li>
+                `;
+                break;
+        }
+
+        // 填充方案内容
+        sportPlan.innerHTML = sportHtml;
+        dietPlan.innerHTML = dietHtml;
+        restPlan.innerHTML = restHtml;
+    }
+
+    // 5. 标签页切换
+    const planTabs = document.querySelectorAll('.plan-tab');
+    const planContents = document.querySelectorAll('.plan-content');
+    planTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            // 移除所有active类
+            planTabs.forEach(t => t.classList.remove('active'));
+            planContents.forEach(c => c.classList.remove('active'));
+            // 给当前标签和内容加active
+            tab.classList.add('active');
+            const tabId = tab.getAttribute('data-tab');
+            document.getElementById(`${tabId}Content`).classList.add('active');
+        });
+    });
+
+    // 点击计算
+    calculateBtn.addEventListener('click', () => {
+        const height = parseFloat(heightInput.value);
+        const weight = parseFloat(weightInput.value);
+
+        // 校验输入
+        const validateMsg = validateInput(height, weight);
+        if (validateMsg) {
+            alert(validateMsg);
+            return;
+        }
+
+        // 计算BMI
+        const heightM = height / 100;
+        const bmi = weight / (heightM * heightM);
+        const bmiFixed = bmi.toFixed(2);
+
+        // 获取状态和建议（修复变量名：suggestionText → suggestion）
+        const { status, className, suggestion: suggestionText } = getBMIData(bmi);
+
+        // 展示结果
+        bmiValue.textContent = bmiFixed;
+        statusTag.textContent = status;
+        statusTag.className = `status-tag ${className}`;
+        suggestion.textContent = suggestionText; // 修复：之前错写为suggestionText
+        resultSection.style.display = 'block';
+
+        // 滚动到结果区域
+        resultSection.scrollIntoView({ behavior: 'smooth' });
+    });
+
+    // 6. 调整方案按钮点击事件
+    planBtn.addEventListener('click', () => {
+        generatePlan(); // 生成对应方案
+        planModal.style.display = 'flex'; // 显示弹窗
+    });
+
+    // 7. 关闭弹窗
+    closeModal.addEventListener('click', () => {
+        planModal.style.display = 'none';
+    });
+
+    // 点击弹窗外层关闭
+    planModal.addEventListener('click', (e) => {
+        if (e.target === planModal) {
+            planModal.style.display = 'none';
+        }
+    });
+
+    // 回车触发计算
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            calculateBtn.click();
+        }
+    });
+</script>
+</body>
+</html>
